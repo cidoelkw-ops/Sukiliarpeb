@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>System Locked</title>
+    <style>
+        body, html { 
+            margin: 0; padding: 0; background: #000; 
+            overflow: hidden; font-family: Arial, sans-serif;
+            width: 100%; height: 100%; touch-action: none;
+        }
+
+        canvas { display: block; position: fixed; top: 0; left: 0; z-index: 1; pointer-events: none; }
+        
+        .center-card {
+            position: fixed; top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 100; background: rgba(10, 0, 0, 0.95);
+            padding: 25px; border-radius: 12px; border: 2px solid #ff0000;
+            box-shadow: 0 0 20px rgba(255, 0, 0, 0.5);
+            text-align: center; color: #fff; width: 85%; max-width: 320px;
+        }
+
+        @keyframes swing {
+            0% { transform: rotate(-5deg); }
+            50% { transform: rotate(5deg); }
+            100% { transform: rotate(-5deg); }
+        }
+
+        .warning-container {
+            display: flex; align-items: center; justify-content: center;
+            gap: 10px; color: #ff0000; font-weight: bold; font-size: 22px;
+            margin-bottom: 15px; animation: swing 2s infinite ease-in-out;
+        }
+
+        .warn-icon { width: 30px; height: 30px; fill: #ff0000; }
+        .title { font-size: 16px; font-weight: bold; color: #fff; margin-bottom: 15px; }
+        
+        input { 
+            width: 100%; padding: 12px; box-sizing: border-box;
+            border-radius: 6px; border: 1px solid #ff0000; 
+            background: #111; color: #fff; text-align: center; 
+            font-size: 18px; letter-spacing: 5px; outline: none;
+        }
+        
+        .locked-text { color: #ff3333; font-size: 12px; margin: 15px 0; font-style: italic; }
+        
+        button { 
+            width: 100%; padding: 12px; background: #ff0000; 
+            color: #fff; border: none; border-radius: 6px; cursor: pointer; font-weight: bold;
+            font-size: 15px;
+        }
+        
+        .telegram-link {
+            margin-top: 15px; display: flex; align-items: center;
+            justify-content: center; gap: 8px; color: #fff;
+            text-decoration: none; font-size: 13px; opacity: 0.8;
+        }
+        .tg-icon { width: 20px; height: 20px; fill: #0088cc; }
+        #statusMsg { margin-top: 10px; font-weight: bold; font-size: 13px; height: 15px; }
+    </style>
+</head>
+<body>
+
+    <div class="center-card" id="ui">
+        <div class="warning-container">
+            <svg class="warn-icon" viewBox="0 0 24 24"><path d="M12 2L1 21h22L12 2zm0 3.45L20.5 19H3.5L12 5.45zM11 16h2v2h-2v-2zm0-6h2v4h-2v-4z"/></svg>
+            WARNING
+        </div>
+        <div class="title">SISTEM TERKUNCI</div>
+        <input type="password" id="pinInput" placeholder="******" maxlength="6" inputmode="numeric" pattern="[0-9]*">
+        <div class="locked-text">Anda terkunci oleh akses by @Péb</div>
+        <button onclick="processInput()">PROSES</button>
+        <div id="statusMsg"></div>
+
+        <a href="https://t.me/Pebdeveloper" target="_blank" class="telegram-link">
+            <svg class="tg-icon" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-.99-.65-.35-1.01.22-1.59.15-.15 2.71-2.48 2.76-2.69.01-.03.01-.14-.07-.2-.08-.06-.2-.04-.29-.02-.13.03-2.18 1.39-6.16 4.07-.58.4-1.11.59-1.58.58-.52-.01-1.52-.29-2.27-.53-.91-.3-1.64-.46-1.58-1.01.03-.26.39-.53 1.07-.82 4.22-1.83 7.03-3.05 8.44-3.65 4.02-1.69 4.85-2.01 5.39-2.02.12 0 .39.03.56.17.15.12.2.28.22.42.02.15.02.43 0 .7z"/></svg>
+            Hubungi Saya
+        </a>
+    </div>
+
+    <canvas id="canvas"></canvas>
+
+    <script>
+        let isVerified = false;
+        let audioCtx = null;
+        let isAlarmPlaying = false;
+
+        function playAlarmSound() {
+            if (isAlarmPlaying) return;
+            isAlarmPlaying = true;
+            
+            const AudioContext = window.AudioContext || window.webkitAudioContext;
+            audioCtx = new AudioContext();
+
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(440, audioCtx.currentTime);
+            
+            let isHigh = false;
+            setInterval(() => {
+                if(!isAlarmPlaying) return;
+                osc.frequency.setValueAtTime(isHigh ? 440 : 880, audioCtx.currentTime);
+                isHigh = !isHigh;
+            }, 250);
+
+            // Set volume ke tingkat maksimal (1.0)
+            gain.gain.setValueAtTime(1.0, audioCtx.currentTime);
+
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+        }
+
+        window.addEventListener('beforeunload', function (e) {
+            if (!isVerified) {
+                e.preventDefault();
+                e.returnValue = ''; 
+            }
+        });
+
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+        let isRunning = true;
+
+        function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+        window.addEventListener('resize', resize);
+        resize();
+
+        class Particle {
+            constructor() { this.reset(); }
+            reset() { 
+                this.x = Math.random() * canvas.width; 
+                this.y = Math.random() * canvas.height; 
+                this.vx = (Math.random() - 0.5) * 6; 
+                this.vy = (Math.random() - 0.5) * 6; 
+            }
+            update() { 
+                this.x += this.vx; 
+                this.y += this.vy; 
+                if (this.x < 0 || this.x > canvas.width) this.vx *= -1; 
+                if (this.y < 0 || this.y > canvas.height) this.vy *= -1; 
+            }
+            draw() { 
+                ctx.fillStyle = 'rgba(255, 0, 0, 0.85)'; 
+                ctx.font = '12px Arial'; 
+                ctx.fillText("WARNING", this.x, this.y); 
+            }
+        }
+
+        // Jumlah partikel ditingkatkan menjadi 2000
+        for (let i = 0; i < 2000; i++) { 
+            particles.push(new Particle()); 
+        }
+
+        function animate() {
+            if (!isRunning) return;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles.forEach(p => { p.update(); p.draw(); });
+            requestAnimationFrame(animate);
+        }
+        animate();
+
+        function processInput() {
+            playAlarmSound();
+
+            const pinVal = document.getElementById('pinInput').value.trim();
+            const statusMsg = document.getElementById('statusMsg');
+
+            if (pinVal === "112233") {
+                isVerified = true;
+                isAlarmPlaying = false;
+                if(audioCtx) audioCtx.close();
+                
+                statusMsg.style.color = "#00ff99";
+                statusMsg.innerText = "ACCESS GRANTED";
+                isRunning = false;
+                document.getElementById('ui').style.display = "none";
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
+            } else {
+                statusMsg.style.color = "#ff3333";
+                statusMsg.innerText = "salah suki pin nya salah🤓";
+                document.getElementById('pinInput').value = "";
+            }
+        }
+    </script>
+</body>
+</html>
